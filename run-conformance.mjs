@@ -12,6 +12,16 @@
 // This is the shape of eip681.mjs in this repo; adapt if yours differs.
 //
 // Exit codes: 0 = all green, 1 = vector failures, 2 = runner/setup error.
+//
+// FIXED 2026-11-29 (found by conformance/selftest-runner.mjs, not by reading):
+//   (a) A parser returning BigInt made JSON.stringify throw, so the runner
+//       CRASHED on exactly the case it exists to diagnose -- a parser that
+//       accepts an invalid URI and happens to report `value: 0n`. Use `dump()`.
+//   (b) A parser that threw inside parse() escaped the loop entirely, so the
+//       process died with exit 1 and no per-vector diagnosis. A throwing parser
+//       is a BROKEN SUBJECT, not a broken runner: catch it, count it as a
+//       failed vector, and say "parser threw". Exit stays 1 (vector failures),
+//       never 2 -- 2 means the runner itself is misconfigured.
 
 import { readFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -69,18 +79,38 @@ if (typeof parse !== 'function') {
 }
 
 const norm = (x) => (typeof x === 'bigint' ? x.toString() : x);
-const show = (x) => (typeof x === 'undefined' ? '<undefined>' : JSON.stringify(norm(x)));
+
+// BigInt-safe JSON. Plain JSON.stringify throws on BigInt, which crashed the
+// runner on the exact inputs it should have been diagnosing.
+const replacer = (_k, v) => (typeof v === 'bigint' ? v.toString() + 'n' : v);
+const dump = (x) => {
+  if (typeof x === 'undefined') return '<undefined>';
+  try { return JSON.stringify(x, replacer); } catch (e) { return String(x); }
+};
+const show = dump;
 
 let pass = 0, fail = 0;
 const failures = [];
 
 for (const v of suite.vectors) {
-  const got = parse(v.uri) || {};
+  let got;
+  try {
+    got = parse(v.uri) || {};
+  } catch (e) {
+    // A subject that throws is a failed vector, with the reason named.
+    fail++;
+    failures.push({
+      id: v.id,
+      uri: v.uri,
+      problems: [`parser threw: ${(e && e.message) ? e.message : String(e)}`],
+    });
+    continue;
+  }
   const problems = [];
 
   if (v.accept) {
     if (!got.ok) {
-      problems.push(`expected ACCEPT, got reject: ${JSON.stringify(got.errors || [])}`);
+      problems.push(`expected ACCEPT, got reject: ${dump(got.errors || [])}`);
     } else {
       for (const [k, want] of Object.entries(v.expect || {})) {
         if (k === 'params') {
@@ -106,12 +136,12 @@ for (const v of suite.vectors) {
     }
   } else {
     if (got.ok) {
-      problems.push(`expected REJECT, got accept -> ${JSON.stringify(got)}`);
+      problems.push(`expected REJECT, got accept -> ${dump(got)}`);
     }
     if (v.expect_error) {
       const codes = (got.errors || []).map((e) => e.code);
       if (!codes.includes(v.expect_error)) {
-        problems.push(`expected error '${v.expect_error}', got ${JSON.stringify(codes)}`);
+        problems.push(`expected error '${v.expect_error}', got ${dump(codes)}`);
       }
     }
   }
