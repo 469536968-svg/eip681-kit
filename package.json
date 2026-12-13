@@ -38,7 +38,7 @@
     "test:cli": "node cli.test.mjs",
     "test:split": "node split.test.cjs",
     "conformance": "node conformance/run.mjs && node conformance/vectors.run.mjs",
-    "test:all": "node tools/build_types.mjs && node types.test.mjs && node test.mjs && node cli.test.mjs && node deriveEip681.test.mjs && node padding-edge.test.mjs && node split.test.cjs && node adversarial.mjs && node conformance/run.mjs && node conformance/vectors.run.mjs && node tools/verify_conformance_page.mjs && node conformance/check.mjs conformance/adapters/kit.mjs",
+    "test:all": "node tools/build_types.mjs && node types.test.mjs && node test.mjs && node cli.test.mjs && node deriveEip681.test.mjs && node recipient.test.mjs && node padding-edge.test.mjs && node split.test.cjs && node adversarial.mjs && node conformance/run.mjs && node conformance/vectors.run.mjs && node tools/verify_conformance_page.mjs && node conformance/check.mjs conformance/adapters/kit.mjs",
     "lint:rust": "node tools/check_unrecognised.mjs tools/fixtures",
     "selfcheck": "node tools/check_unrecognised.mjs tools/fixtures",
     "test:adversarial": "node adversarial.mjs",
@@ -53,7 +53,8 @@
     "prove:exports": "node tools/prove-exports.cjs",
     "test:selftest": "node tools/run-chain.cjs --selftest",
     "audit:pack": "node tools/npm-pack-audit.cjs",
-    "audit:coldstart": "node tools/npm-cold-start.cjs"
+    "audit:coldstart": "node tools/npm-cold-start.cjs",
+    "test:recipient": "node recipient.test.mjs"
   },
   "files": [
     "LICENSE",
@@ -81,6 +82,7 @@
     "conformance/vectors.run.mjs",
     "conformance/vectors.tsv",
     "deriveEip681.mjs",
+    "recipient.test.mjs",
     "eip681.mjs",
     "index.d.ts",
     "index.mjs",
