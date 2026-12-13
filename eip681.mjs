@@ -376,6 +376,15 @@ export function parse(uri) {
     }
   }
 
+  // The recipient is the one field a payer must get right, and it lives in a
+  // DIFFERENT slot per payment type: `?address=` for a token transfer, the URI
+  // target for a native payment. Normalise it here so no caller has to branch.
+  // Without this, parse() returned recipient === null for every native URI, and a
+  // consumer that fell back to `target` would send funds to the TOKEN CONTRACT.
+  // Diagnostics-only: cleared with the other decision fields when !ok.
+  if (!isTransfer && out.recipient === null && out.target !== null) {
+    out.recipient = out.target;
+  }
   // unknown params left in place; they are legal extensions per the spec
   out.ok = errors.length === 0;
 
