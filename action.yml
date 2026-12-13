@@ -46,16 +46,36 @@ runs:
         else
           ARGS=""
         fi
-        node "${{ github.action_path }}/run-conformance.mjs" "${{ inputs.parser }}" $ARGS --json > conformance.json 2> conformance.err
+        # The summary goes to a FILE, not stdout: a parser that logs during
+        # parse() would corrupt a piped summary and silently zero the counts.
+        SUMMARY="${RUNNER_TEMP:-/tmp}/eip681-conformance.json"
+        rm -f "$SUMMARY"
+        node "${{ github.action_path }}/run-conformance.mjs" "${{ inputs.parser }}" $ARGS --json-out "$SUMMARY" > conformance.stdout 2> conformance.err
         CODE=$?
         cat conformance.err >&2 || true
-        cat conformance.json
-        PASSED=$(node -e "try{console.log(require('./conformance.json').passed)}catch(e){console.log(0)}")
-        FAILED=$(node -e "try{console.log(require('./conformance.json').failed)}catch(e){console.log(0)}")
+        cat conformance.stdout || true
+        if [ ! -s "$SUMMARY" ]; then
+          echo "::error::The conformance runner produced no summary file (exit $CODE). This is a setup error, not a vector failure."
+          exit 2
+        fi
+        # If the summary cannot be read, FAIL LOUDLY. Defaulting to 0/0 would
+        # report "0 vector(s) failed" while exiting 1 -- a lie with a right exit code.
+        if ! PASSED=$(node -e "const j=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(typeof j.passed!=='number')process.exit(3);console.log(j.passed)" "$SUMMARY"); then
+          echo "::error::Could not read 'passed' from the conformance summary. Setup error."
+          exit 2
+        fi
+        if ! FAILED=$(node -e "const j=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));if(typeof j.failed!=='number')process.exit(3);console.log(j.failed)" "$SUMMARY"); then
+          echo "::error::Could not read 'failed' from the conformance summary. Setup error."
+          exit 2
+        fi
         echo "passed=$PASSED" >> "$GITHUB_OUTPUT"
         echo "failed=$FAILED" >> "$GITHUB_OUTPUT"
         if [ "$CODE" -eq 2 ]; then
           echo "::error::EIP-681 suite could not run (setup error). See output above."
+          exit 2
+        fi
+        if [ "$CODE" -ne 0 ] && [ "$FAILED" -eq 0 ]; then
+          echo "::error::The runner exited $CODE but reported 0 failed vectors. Refusing to report a contradictory result."
           exit 2
         fi
         if [ "$CODE" -ne 0 ]; then
