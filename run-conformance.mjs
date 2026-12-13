@@ -23,18 +23,19 @@
 //       failed vector, and say "parser threw". Exit stays 1 (vector failures),
 //       never 2 -- 2 means the runner itself is misconfigured.
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
 const SCRIPT_DIR = new URL('.', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
 function parseArgs(argv) {
-  const out = { parser: null, vectors: null, json: false };
+  const out = { parser: null, vectors: null, json: false, jsonOut: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') out.json = true;
     else if (a === '--vectors') out.vectors = argv[++i];
+    else if (a === '--json-out') out.jsonOut = argv[++i];
     else if (!out.parser) out.parser = a;
   }
   return out;
@@ -151,15 +152,29 @@ for (const v of suite.vectors) {
   failures.push({ id: v.id, uri: v.uri, problems });
 }
 
+const summary = {
+  suite: suite.version,
+  parser: targetArg,
+  passed: pass,
+  failed: fail,
+  total: pass + fail,
+  failures,
+};
+
+// Written to a FILE so the caller never has to trust stdout. A parser that
+// console.log()s during parse() would otherwise corrupt a piped JSON summary.
+// Failing to write the summary is a SETUP error (2), never a vector failure.
+if (args.jsonOut) {
+  try {
+    writeFileSync(args.jsonOut, JSON.stringify(summary, null, 2) + '\n');
+  } catch (e) {
+    console.error(`Cannot write --json-out ${args.jsonOut}: ${e.message}`);
+    process.exit(2);
+  }
+}
+
 if (args.json) {
-  console.log(JSON.stringify({
-    suite: suite.version,
-    parser: targetArg,
-    passed: pass,
-    failed: fail,
-    total: pass + fail,
-    failures,
-  }, null, 2));
+  console.log(JSON.stringify(summary, null, 2));
 } else {
   console.log(`\nEIP-681 conformance -- ${pass}/${pass + fail} vectors passed  (suite ${suite.version}, parser: ${targetArg})\n`);
   for (const f of failures) {
