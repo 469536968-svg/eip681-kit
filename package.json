@@ -38,7 +38,7 @@
     "test:cli": "node cli.test.mjs",
     "test:split": "node split.test.cjs",
     "conformance": "node conformance/run.mjs && node conformance/vectors.run.mjs",
-    "test:all": "node tools/build_types.mjs && node types.test.mjs && node test.mjs && node cli.test.mjs && node deriveEip681.test.mjs && node recipient.test.mjs && node padding-edge.test.mjs && node split.test.cjs && node adversarial.mjs && node conformance/run.mjs && node conformance/vectors.run.mjs && node tools/verify_conformance_page.mjs && node conformance/check.mjs conformance/adapters/kit.mjs",
+    "test:all": "node tools/build_types.mjs && node types.test.mjs && node test.mjs && node cli.test.mjs && node deriveEip681.test.mjs && node recipient.test.mjs && node padding-edge.test.mjs && node split.test.cjs && node adversarial.mjs && node conformance/run.mjs && node conformance/vectors.run.mjs && node tools/verify_conformance_page.mjs && node conformance/check.mjs conformance/adapters/kit.mjs && node conformance/verify-satisfiable.cjs",
     "lint:rust": "node tools/check_unrecognised.mjs tools/fixtures",
     "selfcheck": "node tools/check_unrecognised.mjs tools/fixtures",
     "test:adversarial": "node adversarial.mjs",
@@ -54,7 +54,8 @@
     "test:selftest": "node tools/run-chain.cjs --selftest",
     "audit:pack": "node tools/npm-pack-audit.cjs",
     "audit:coldstart": "node tools/npm-cold-start.cjs",
-    "test:recipient": "node recipient.test.mjs"
+    "test:recipient": "node recipient.test.mjs",
+    "verify:satisfiable": "node conformance/verify-satisfiable.cjs"
   },
   "files": [
     "LICENSE",
@@ -73,6 +74,7 @@
     "conformance/gen-and-publish.cjs",
     "conformance/gen_vectors.mjs",
     "conformance/recipient-length.json",
+    "conformance/reference-strict.cjs",
     "conformance/rejection-safety.json",
     "conformance/run-against-parser.cjs",
     "conformance/run.mjs",
@@ -81,6 +83,7 @@
     "conformance/vectors.ndjson",
     "conformance/vectors.run.mjs",
     "conformance/vectors.tsv",
+    "conformance/verify-satisfiable.cjs",
     "deriveEip681.mjs",
     "recipient.test.mjs",
     "eip681.mjs",
