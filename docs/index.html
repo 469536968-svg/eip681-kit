@@ -112,7 +112,6 @@ function keccakF(st) {
     for (let y = 0; y < 5; y++) {
       for (let x = 0; x < 5; x++) {
         const i = x + 5 * y;
-        st[i] = B[i] ^ ((~B[((x + 1) % 5) + 5 * y]) & MASK64) ^ 0n;
         st[i] = (B[i] ^ ((~B[((x + 1) % 5) + 5 * y]) & B[((x + 2) % 5) + 5 * y])) & MASK64;
       }
     }
@@ -125,7 +124,6 @@ function keccakF(st) {
 function keccak256(bytes) {
   const rate = 136; // 1088 bits
   const st = new Array(25).fill(0n);
-  const padded = new Uint8Array(bytes.length + (rate - (bytes.length % rate)) || rate);
   let padLen = rate - (bytes.length % rate);
   const buf = new Uint8Array(bytes.length + padLen);
   buf.set(bytes, 0);
